@@ -28,6 +28,11 @@ const userSchema = new mongoose.Schema(
       minLength: 6,
       maxLength: 100,
     },
+    role: {
+      type: String,
+      enum: ["user", "admin"],
+      default: "user",
+    },
   },
   { timestamps: true },
 );

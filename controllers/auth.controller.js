@@ -105,6 +105,48 @@ export const signUp = async (req, res, next) => {
   }
 };
 
-export const signIn = async (req, res, next) => {};
+export const signIn = async (req, res, next) => {
+  try {
+    // ===== 1. Get user input from the request body =====
+    const { email, password } = req.body;
+
+    // ===== 2. Check if a user with the provided email exists =====
+    const user = await User.findOne({ email });
+
+    // If user does not exist, throw an error
+    if (!user) {
+      const error = new Error("User is not found");
+      error.statusCode = 404;
+      throw error;
+    }
+
+    // ===== 3. Compare the entered password with the hashed password in the database =====
+    const isPasswordCorrect = await bcrypt.compare(password, user.password);
+
+    // If the password is incorrect, throw an error
+    if (!isPasswordCorrect) {
+      const error = new Error("Email or password is incorrect");
+      error.statusCode = 401; // 401: Unauthorized
+      throw error;
+    }
+
+    // ===== 4. Generate a JWT for authentication =====
+    const token = jwt.sign({ userId: user._id }, JWT_SECRET, {
+      expiresIn: JWT_EXPIRES_IN,
+    });
+
+    // ===== 5. Send a success response =====
+    res.status(200).json({
+      success: true,
+      message: "User signed in successfully",
+      data: {
+        token,
+        user,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
 
 export const signOut = async (req, res, next) => {};
