@@ -1,4 +1,15 @@
 import { Router } from "express";
+import authorize from "../middlewares/auth.middleware.js";
+import { adminOnly } from "../middlewares/admin.middleware.js";
+import {
+  cancelSubscription,
+  createSubscription,
+  deleteSubscription,
+  getAllSubscriptions,
+  getSubscription,
+  getUserSubscriptions,
+  updateSubscription,
+} from "../controllers/subscription.controller.js";
 
 const subscriptionRouter = Router();
 
@@ -16,31 +27,54 @@ subscriptionRouter.delete("/:id", deleteSubscription); // DELETE /subscriptions/
 
 */
 
-subscriptionRouter.get("/", (req, res) => {
-  res.send({ title: "GET all subscriptions" });
-});
-subscriptionRouter.get("/:id", (req, res) => {
-  res.send({ title: "GET a specific subscription's details" });
-});
-subscriptionRouter.post("/", (req, res) => {
-  res.send({ title: "CREATE a subscription" });
-});
-subscriptionRouter.put("/:id", (req, res) => {
-  res.send({ title: "UPDATE a specific subscription" });
-});
-subscriptionRouter.delete("/:id", (req, res) => {
-  res.send({ title: "DELETE a specific subscription" });
-});
+/*
 
-subscriptionRouter.get("/user/:id", (req, res) => {
-  res.send({ title: "GET all subscriptions of a specific user" });
-});
+The authorize middleware protects routes that require a logged-in user.
 
-subscriptionRouter.put("/:id/cancel", (req, res) => {
-  res.send({ title: "CANCEL a specific subscription" });
-});
+Execution flow:
 
-subscriptionRouter.get("/upcoming-renewals", (req, res) => {
+Client Request
+      │
+      ▼
+authorize
+      │
+      ├── Verify JWT token
+      ├── Decode token payload
+      ├── Find user in database
+      ├── Attach user document to req.user
+      │
+      ├── Authentication failed?
+      │      │
+      │      ├── Yes → Return 401 Unauthorized
+      │      └── No
+      ▼
+Controller
+
+The controller can safely access req.user because it was attached
+by the authorize middleware before next() was called.
+
+*/
+
+subscriptionRouter.get("/", authorize, adminOnly, getAllSubscriptions);
+subscriptionRouter.get("/:id", authorize, adminOnly, getSubscription);
+
+// Express executes route handlers from left to right.
+// authorize runs before the controller.
+// It verifies the JWT, finds the authenticated user,
+// attaches the user document to req.user, then calls next().
+// If authentication fails, it returns 401 Unauthorized and
+// the controller is never executed.
+subscriptionRouter.post("/", authorize, createSubscription);
+
+subscriptionRouter.put("/:id", authorize, updateSubscription);
+
+subscriptionRouter.delete("/:id", authorize, deleteSubscription);
+
+subscriptionRouter.get("/user/:id", authorize, getUserSubscriptions);
+
+subscriptionRouter.put("/:id/cancel", authorize, cancelSubscription);
+
+subscriptionRouter.get("/upcoming-renewals", authorize, (req, res) => {
   res.send({ title: "GET all subscriptions with upcoming renewals" });
 });
 

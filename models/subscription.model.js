@@ -19,7 +19,6 @@ const subscriptionSchema = new mongoose.Schema(
       required: [true, "Subscription currency is required"],
       enum: ["USD", "EUR", "GBP"],
     },
-    required: true,
     frequency: {
       type: String,
       required: [true, "Subscription interval is required"],
@@ -40,47 +39,46 @@ const subscriptionSchema = new mongoose.Schema(
         "technology",
         "other",
       ],
-      paymentMethod: {
-        type: String,
-        required: true,
-        trim: true,
+    },
+    paymentMethod: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    status: {
+      type: String,
+      enum: ["active", "expired", "cancelled"],
+      default: "active",
+    },
+    startDate: {
+      type: Date,
+      required: true,
+      validate: {
+        validator: (value) => value instanceof Date,
       },
-      status: {
-        type: String,
-        enum: ["active", "expired", "cancelled"],
-        default: "active",
-      },
-      startDate: {
-        type: Date,
-        required: true,
-        validate: {
-          validator: (value) => value <= new Date(),
-          message: "Start date must be in the past",
+    },
+    renewalDate: {
+      type: Date,
+      validate: {
+        validator: function (value) {
+          return value > this.startDate;
         },
+        message: "Renewal date must be after the start date",
       },
-      renewalDate: {
-        type: Date,
-        validate: {
-          validator: function (value) {
-            return value > this.startDate;
-          },
-          message: "Renewal date must be after the start date",
-        },
-      },
-      user: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "User",
-        required: true,
-        // index - create an index on the "user" field
-        index: true,
-      },
+    },
+    user: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+      // index - create an index on the "user" field
+      index: true,
     },
   },
   { timestamps: true },
 );
 
 // Auto-calculate the renewal date if it is not provided
-subscriptionSchema.pre("save", function (next) {
+subscriptionSchema.pre("save", function () {
   if (!this.renewalDate) {
     const renewalPeriods = {
       daily: 1,
@@ -99,7 +97,6 @@ subscriptionSchema.pre("save", function (next) {
   if (this.renewalDate < new Date()) {
     this.status = "expired";
   }
-  next();
 });
 
 // Schema = blueprint (defines document structure and validation rules).
